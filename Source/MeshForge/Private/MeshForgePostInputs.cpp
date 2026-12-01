@@ -11,6 +11,7 @@ TArray<FMeshPostOutput> UMeshForgeSubsystem::GetPostInputChoices(const UMeshDef*
 {
 	if (!Def) return {};
 	TArray<FMeshPostOutput> Choices = Def->PostOutputs;
+	Choices.RemoveAll([](const FMeshPostOutput& Output) { return !Output.ArtifactPath.IsEmpty(); });
 	TSet<FSoftObjectPath> Seen;
 	for (const auto& Output : Choices) Seen.Add(Output.Asset.ToSoftObjectPath());
 	TMap<FString, FForgeTakeRecord> Records;
@@ -210,3 +211,4 @@ FGuid UMeshForgeSubsystem::RunPostStep(UMeshDef* Definition, int32 StepIndex, FS
 	Error = PostStepBlockedReason(Definition, StepIndex);
 	return Error.IsEmpty() ? StartPostProcessing(Definition, Error, StepIndex) : FGuid();
 }
+

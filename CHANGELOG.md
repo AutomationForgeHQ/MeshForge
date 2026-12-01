@@ -8,6 +8,21 @@ not for the commit log.
 Headings are `## <x.y.z> — <date>`. Use `Added` / `Changed` / `Fixed` / `Compatibility` /
 `Known issues`, only the ones that apply.
 
+## 0.3.4 — 2026-12-01
+
+### Added
+- **Post steps that file a result instead of importing it.** A step can now save what it made - an
+  assembled scene with several parts, for example - next to the take, without replacing the mesh
+  the definition imported. The Stages tab shows where the file is. MeshForgeCloud's Meshy Auto Split
+  is the first step that works this way.
+- **A post step knows what the take was made from.** Steps now receive the source take's model and
+  triangle count, so a step can refuse a take its vendor will not accept before anything is sent.
+
+### Compatibility
+- Changes MeshForge's public headers. Add-ons built against MeshForge 0.3.3 or earlier must be
+  updated with it: MeshForgeCloud 0.5.0, MeshForgeGarment 0.3.1, MeshForgeGarmentMetaHuman 0.1.1,
+  MeshForgeTrellis and the MeshForge toolsets, all released together.
+
 ## 0.3.3 — 2026-12-01
 
 ### Fixed

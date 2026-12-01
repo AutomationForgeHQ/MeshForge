@@ -9,6 +9,20 @@ FString UMeshPostPipeline::ChainOrderProblem(TConstArrayView<const UMeshPostPipe
 {
 	// Once a chain reaches a step that works on assets, it cannot go back to steps that work on glTF:
 	// nothing turns a skeletal mesh or an inventory item back into the bytes those read.
+	int32 EnabledCount = 0;
+	const UMeshPostPipeline* ArtifactStep = nullptr;
+	for (const UMeshPostPipeline* Step : Steps)
+	{
+		if (!Step || !Step->bEnabled) continue;
+		++EnabledCount;
+		if (Step->IsArtifactOnlyStep()) ArtifactStep = Step;
+	}
+	if (ArtifactStep && EnabledCount > 1)
+	{
+		return FString::Printf(TEXT("'%s' writes an assembled scene, not a chainable mesh. Run this step on its own."),
+			*ArtifactStep->GetStepDisplayName().ToString());
+	}
+
 	const UMeshPostPipeline* LastAssetStep = nullptr;
 	for (const UMeshPostPipeline* Step : Steps)
 	{
@@ -46,3 +60,4 @@ UObject* UMeshPostPipeline::CreateNativeOutput(UObject* Input, FMeshPostNativeCo
 		*GetStepDisplayName().ToString(), Input ? *Input->GetClass()->GetName() : TEXT("nothing"));
 	return nullptr;
 }
+

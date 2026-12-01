@@ -26,6 +26,7 @@ public class MeshForgeEditor : ModuleRules
 				"SlateCore",
 				"PropertyEditor",
 				"InputCore",
+				"ApplicationCore", // clipboard for local assembled scene paths
 				"ToolMenus",           // the toolbar the stage buttons live on
 				"EditorStyle",
 				"EditorWidgets",
@@ -39,3 +40,4 @@ public class MeshForgeEditor : ModuleRules
 			);
 	}
 }
+

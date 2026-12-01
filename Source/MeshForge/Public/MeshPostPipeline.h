@@ -93,6 +93,10 @@ struct MESHFORGE_API FMeshPostJob
 	 * settings instead; these are for a step that wants what the mesh was made from.
 	 */
 	TArray<TArray<uint8>> InputImages;
+
+	/** Recorded only for an original generated take, not inherited across post steps. */
+	FString SourceModelId;
+	int32 SourceTriangleCount = 0;
 };
 
 /** What one post step produced, or why it produced nothing. */
@@ -317,6 +321,9 @@ public:
 	/** True for a step that works on project assets on the game thread instead of on glTF bytes. */
 	virtual bool IsNativeStep() const { return ProducesSkeletalMesh(); }
 
+	/** A standalone step that files the GLB without importing or replacing the selected mesh. */
+	virtual bool IsArtifactOnlyStep() const { return false; }
+
 	/**
 	 * Why these steps cannot run in this order, or empty when they can. Switched-off steps are skipped.
 	 *
@@ -495,3 +502,4 @@ public:
 	virtual void Run(const FMeshPostJob& Job, FMeshPostResult& OutResult) const
 		PURE_VIRTUAL(UMeshPostPipeline::Run, OutResult.Error = TEXT("This post pipeline does nothing."););
 };
+

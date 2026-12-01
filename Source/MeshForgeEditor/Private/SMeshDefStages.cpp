@@ -19,6 +19,8 @@
 #include "Engine/Texture2D.h"
 #include "PropertyCustomizationHelpers.h"
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "Misc/MessageDialog.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Modules/ModuleManager.h"
@@ -1243,7 +1245,7 @@ TSharedRef<SWidget> SMeshDefStages::BuildPostChain()
 
 		// Where the step stands, for its badge and header: asked of the subsystem at most once a second,
 		// because finding its runs reads the asset registry.
-		struct FStepGlance { double At = -1.0; EMeshSectionState State = EMeshSectionState::Todo; FText Line; };
+		struct FStepGlance { double At = -1.0; EMeshSectionState State = EMeshSectionState::Todo; FText Line; FString ArtifactPath; };
 		const auto Glance = MakeShared<FStepGlance>();
 		auto Look = [WeakDef, WeakStep, Glance]() -> const FStepGlance&
 		{
@@ -1253,6 +1255,7 @@ TSharedRef<SWidget> SMeshDefStages::BuildPostChain()
 				return *Glance;
 			}
 			Glance->At = Now;
+			Glance->ArtifactPath.Reset();
 
 			const UMeshDef* D = WeakDef.Get();
 			const UMeshPostPipeline* S = WeakStep.Get();
@@ -1266,6 +1269,18 @@ TSharedRef<SWidget> SMeshDefStages::BuildPostChain()
 
 			const int32 At = D->PostPipelines.IndexOfByKey(S);
 			TArray<FMeshPostOutput> Runs = S->StepId.IsValid() ? Sub->GetStepOutputs(D, S->StepId) : TArray<FMeshPostOutput>();
+			if (S->IsArtifactOnlyStep() && S->StepId.IsValid())
+			{
+				for (int32 I = D->PostOutputs.Num() - 1; I >= 0; --I)
+				{
+					const FMeshPostOutput& Output = D->PostOutputs[I];
+					if (Output.StepId == S->StepId && !Output.ArtifactPath.IsEmpty() && FPaths::FileExists(Output.ArtifactPath))
+					{
+						Glance->ArtifactPath = Output.ArtifactPath;
+						break;
+					}
+				}
+			}
 
 			if (!S->bEnabled)
 			{
@@ -1281,6 +1296,11 @@ TSharedRef<SWidget> SMeshDefStages::BuildPostChain()
 			{
 				Glance->State = EMeshSectionState::Attention;
 				Glance->Line = LOCTEXT("StepPickUpLine", "an edit is finished - pick up the result");
+			}
+			else if (!Glance->ArtifactPath.IsEmpty())
+			{
+				Glance->State = EMeshSectionState::Done;
+				Glance->Line = LOCTEXT("StepSceneSavedLine", "assembled scene saved separately");
 			}
 			else if (Runs.Num() > 0)
 			{
@@ -1457,6 +1477,22 @@ TSharedRef<SWidget> SMeshDefStages::BuildPostChain()
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					View.ToSharedRef()
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 4.0f)
+				[
+					SNew(SButton)
+					.Text(LOCTEXT("CopyPostScenePath", "Copy assembled GLB path"))
+					.Visibility_Lambda([Look]()
+					{
+						return Look().ArtifactPath.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;
+					})
+					.ToolTipText_Lambda([Look]() { return FText::FromString(Look().ArtifactPath); })
+					.OnClicked_Lambda([Look]()
+					{
+						const FString& Path = Look().ArtifactPath;
+						if (!Path.IsEmpty()) FPlatformApplicationMisc::ClipboardCopy(*Path);
+						return FReply::Handled();
+					})
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 4.0f)
 				[
@@ -2332,3 +2368,4 @@ FReply SMeshDefStages::OnRunClicked(EMeshStage Stage)
 }
 
 #undef LOCTEXT_NAMESPACE
+

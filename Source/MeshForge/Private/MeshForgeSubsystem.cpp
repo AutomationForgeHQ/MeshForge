@@ -2466,6 +2466,14 @@ FGuid UMeshForgeSubsystem::StartPostSteps(UMeshDef* Def, const TArray<int32>& Re
 			Input.OriginProviderId     = Input.SourceProviderId;
 			Input.OriginTaskId         = Input.SourceTaskId;
 			Input.bVendorCopyIsCurrent = !Input.SourceTaskId.IsEmpty();
+			if (!Input.SourceTaskId.IsEmpty())
+			{
+				if (const FMeshCandidate* Take = Def->FindCandidate(Input.SourceTaskId))
+				{
+					Input.SourceModelId = Take->ModelId;
+					Input.SourceTriangleCount = Take->TriangleCount;
+				}
+			}
 			continue;
 		}
 
@@ -2628,6 +2636,8 @@ FGuid UMeshForgeSubsystem::StartPostSteps(UMeshDef* Def, const TArray<int32>& Re
 			Work.MeshGlb          = Result.MeshGlb;
 			Work.SourceProviderId = Step->GetProviderId();
 			Work.SourceTaskId     = Result.TaskId;
+			Work.SourceModelId.Reset();
+			Work.SourceTriangleCount = 0;
 
 			// **Origin is only written by a step that actually produced a vendor handle.** The two
 			// fields above are overwritten every time and so answer "what ran last"; these keep
@@ -2706,7 +2716,7 @@ bool UMeshForgeSubsystem::FinishPostRun(
 	const TArray<uint8>& Glb,
 	const TArray<FMeshPostResult>& Steps,
 	const FString& Error,
-	bool bCompleteJob)
+	bool bCompleteJob, FString* OutArtifactOnly)
 {
 	check(IsInGameThread());
 
@@ -2797,7 +2807,7 @@ bool UMeshForgeSubsystem::FinishPostRun(
 
 		Record.TakeId = TakeId;
 		Record.Plugin = TEXT("MeshForge");
-		Record.Kind   = TEXT("mesh-post");
+		Record.Kind   = OutArtifactOnly ? TEXT("mesh-post-scene") : TEXT("mesh-post");
 
 		Record.DefinitionPath = Def->GetPathName();
 		Record.DefinitionName = Def->GetName();
@@ -2904,6 +2914,14 @@ bool UMeshForgeSubsystem::FinishPostRun(
 	Stage.Status     = EMeshStageStatus::Ready;
 	Stage.InputsHash = Def->ComputeStageHash(EMeshStage::Post);
 	Stage.Error.Reset();
+
+	if (OutArtifactOnly)
+	{
+		*OutArtifactOnly = FPaths::ConvertRelativePathToFull(VaultArtifact);
+		UE_LOG(LogMeshForge, Display, TEXT("'%s': assembled scene saved to '%s'; the source/imported mesh was not replaced."),
+			*Def->GetName(), **OutArtifactOnly);
+		return true;
+	}
 
 	// --- and into the project ----------------------------------------------------------------------
 	const double ImportStarted = FPlatformTime::Seconds();
@@ -3089,9 +3107,13 @@ void UMeshForgeSubsystem::FinishPostChain(const FGuid& JobId,
 			FMeshPostResult Filed = Result;
 			Filed.TaskId = Output.TakeId;
 			Filed.InputAssetPath = Previous.ToString();
-			if (!FinishPostRun(JobId, Filed.MeshGlb, {Filed}, FString(), false))
+			if (!FinishPostRun(JobId, Filed.MeshGlb, {Filed}, FString(), false,
+				Pipeline->IsArtifactOnlyStep() ? &Output.ArtifactPath : nullptr))
 			{ Failure = Def->LastError; if (Failure.IsEmpty()) Failure = TEXT("Post-step import failed."); break; }
-			Output.Asset = TSoftObjectPtr<UObject>(Def->ImportedMesh.ToSoftObjectPath());
+			if (!Pipeline->IsArtifactOnlyStep())
+			{
+				Output.Asset = TSoftObjectPtr<UObject>(Def->ImportedMesh.ToSoftObjectPath());
+			}
 		}
 		else
 		{
@@ -3838,3 +3860,4 @@ void UMeshForgeSubsystem::ClearFinishedJobs()
 		OnJobsChanged.Broadcast();
 	}
 }
+

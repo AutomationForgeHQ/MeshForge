@@ -6,6 +6,7 @@
 #include "MeshRegisteredPostStep.h"
 #include "MeshWorkflow.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/UnrealType.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Misc/PackageName.h"
 #include "UObject/Package.h"
@@ -39,6 +40,17 @@ namespace MeshDefWorkflow
 		if (Copy != nullptr)
 		{
 			Copy->Prompt.Reset();
+#if WITH_EDITOR
+			// Keep project/take IDs and explicit paid-action approvals on the definition only.
+			// Both Save As Workflow and Apply Workflow go through this copy operation.
+			for (TFieldIterator<FProperty> It(Copy->GetClass()); It; ++It)
+			{
+				if (It->HasMetaData(TEXT("MeshWorkflowRuntimeInput")))
+				{
+					It->ClearValue_InContainer(Copy);
+				}
+			}
+#endif
 		}
 		return Copy;
 	}

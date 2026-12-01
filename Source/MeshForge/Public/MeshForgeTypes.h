@@ -457,6 +457,9 @@ struct MESHFORGE_API FMeshPostOutput
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Output") TSoftObjectPtr<UObject> Input;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Output") TSoftObjectPtr<UObject> Asset;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Output") FDateTime CreatedUtc;
+
+	/** Local-only scene file for a post step that intentionally does not create a UAsset. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Output") FString ArtifactPath;
 };
 
 /** One generated take. */
@@ -982,3 +985,4 @@ struct MESHFORGE_API FMeshForgeJob
 		return static_cast<float>(FMath::Max(0.0, End - StartedSeconds));
 	}
 };
+

@@ -470,7 +470,7 @@ private:
 		const TArray<uint8>& Glb,
 		const TArray<FMeshPostResult>& Steps,
 		const FString& Error,
-		bool bCompleteJob = true);
+		bool bCompleteJob = true, FString* OutArtifactOnly = nullptr);
 
 	void FinishPostChain(const FGuid& JobId, const TArray<UMeshPostPipeline*>& Pipelines,
 		const TArray<FMeshPostResult>& Results, const FString& Error, TSoftObjectPtr<UStaticMesh> Source);
@@ -557,3 +557,4 @@ private:
 	/** Submit one definition's takes. Returns how many jobs actually started. */
 	int32 SubmitDef(const FString& BatchId, UMeshDef* Def, TSharedPtr<IMeshProvider> Provider, FString& OutError);
 };
+
